@@ -15,8 +15,17 @@ with st.sidebar:
     st.header("設定")
     st.caption(f"Lib Version: {genai.__version__}")
     
-    # APIキー入力
-    api_key = st.text_input("Gemini APIキー", type="password", help="Google AI Studioで取得したAPIキーを入力してください。")
+    # APIキーの読み込み (Secrets)
+    try:
+        api_key = st.secrets["GEMINI_API_KEY"]
+    except FileNotFoundError: # ローカル実行時などsecrets.tomlが無い場合
+        api_key = None
+    except KeyError: # ファイルはあるがキーが無い場合
+        api_key = None
+        
+    if not api_key:
+        st.error("管理者に問い合わせてください（APIキー設定エラー）")
+        st.stop()
     
     # モデル選択
     model_options = ["gemini-2.5-pro", "gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.0-pro-exp-02-05", "gemini-pro-latest", "gemini-1.5-pro", "gemini-1.5-flash", "その他（手動入力）"]
@@ -66,10 +75,7 @@ with col2:
 
 # --- チャット入力ハンドリング ---
 if prompt := st.chat_input("例: 黒ベースのカフェのサイトを作って"):
-    if not api_key:
-        st.warning("サイドバーでGemini APIキーを入力してください。")
-    else:
-        # ユーザーのメッセージを表示・保存
+    # ユーザーのメッセージを表示・保存
         st.session_state.messages.append({"role": "user", "content": prompt})
         with col1:
             with st.chat_message("user"):
